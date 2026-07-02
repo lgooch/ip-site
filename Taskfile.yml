@@ -1,0 +1,59 @@
+version: '3'
+
+vars:
+  IMAGE: ip-site
+
+tasks:
+  default:
+    desc: List available tasks
+    cmd: task --list
+    silent: true
+
+  # --- Docker ---
+
+  build:
+    desc: Build the Docker image
+    cmd: docker compose build
+
+  up:
+    desc: Build and start the container in the background
+    cmd: docker compose up --build -d
+
+  down:
+    desc: Stop and remove the container
+    cmd: docker compose down
+
+  logs:
+    desc: Tail container logs
+    cmd: docker compose logs -f
+
+  # --- Dev ---
+
+  dev:
+    desc: Run Flask locally in debug mode (no Docker)
+    cmd: uv run flask --app app run --debug
+
+  # --- Quality ---
+
+  lint:
+    desc: Lint with ruff
+    cmd: uv run ruff check .
+
+  fmt:
+    desc: Format code with ruff
+    cmd: uv run ruff format .
+
+  test:
+    desc: Run the test suite
+    cmd: uv run pytest tests/ -v
+
+  scan:
+    desc: Scan the Docker image with Grype (mirrors CI — fails on fixable high/critical CVEs)
+    deps: [build]
+    cmd: grype {{.IMAGE}}:latest --fail-on high --only-fixed
+
+  check:
+    desc: Run lint, tests and security scan (mirrors CI pipeline)
+    deps: [lint, test]
+    cmds:
+      - task: scan
